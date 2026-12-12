@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2a1d14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="브루카드">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>핸드드립 레시피 카드</title>
+<meta name="claude:search" content="원두 3종(부쿠 아벨 워시드, 시코 데가 내추럴, 코스타리카 게이샤 내추럴)의 핸드드립 레시피를 그라인더·원두량·추출 방식(기본, 커넥츠, 호프만 1컵 V60, 카스야 4:6)별로 골라 보는 레시피 카드입니다. 분쇄도, 물 온도, 누적 무게 기준 붓기 시간표가 나오고, 브루 타이머로 단계를 따라갈 수 있습니다. 카페 브루 카드처럼 생긴 따뜻한 커피색 페이지입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 차분한 바리스타의 브루 카드, 정확한 숫자 위주
+   IDEA: 카페 바 위에 붙은 추출 레시피 카드
+   PICTURE: 큰 분쇄도 숫자 3개와 타임라인처럼 걸린 붓기 시간표
+   COLOUR and TYPE: 원두 껍질색 바탕, 크림색 카드, 원두별 액센트 / Noto Sans KR
+   LAYOUT: 선택 칩 → 분쇄도 → 시간표·타이머, 폰에서는 한 줄씩 */
+:root{color-scheme:light dark;--bg:light-dark(#efe7dc,#17110d);--card:light-dark(#fffaf3,#231a14);--ink:light-dark(#2a1d14,#f3e9dc);--mut:light-dark(#7d6a5a,#b8a593);--line:light-dark(#e2d6c7,#3a2c22);--dark:light-dark(#2a1d14,#0e0a07);--gold:#ffcf7a;--acc:#2f7d5b;--soft:light-dark(#eef7f1,#16281f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Noto Sans KR',system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+.wrap{max-width:980px;margin:0 auto;padding:calc(clamp(20px,4vw,44px) + env(safe-area-inset-top)) max(4vw,14px,env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(4vw,14px,env(safe-area-inset-left))}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.08;margin:0;font-weight:900;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;border-bottom:3px solid var(--ink);padding-bottom:14px}
+.top p{margin:6px 0 0;color:var(--mut)}
+.pick{display:grid;gap:10px;margin-top:18px}
+.grp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.grp b{width:74px;font-size:14px;color:var(--mut);flex:none}
+.chip{min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:15px}
+.chip.add{border-style:dashed;color:var(--mut)}
+.pick.mine .bi{display:none}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media(max-width:600px){.grp b{width:100%}.chip{flex:1 1 auto}}
+</style>
+<header class="top">
+  <div><h1>핸드드립 레시피 카드</h1><p>원두 · 그라인더 · 원두량 · 추출 방식을 고르면 레시피가 바뀌어요</p></div>
+</header>
+<section class="pick" id="pick">
+  <div class="grp"><b>원두</b><span id="g-bean"></span></div>
+  <div class="grp"><b>내 레시피</b><span id="g-mine"></span></div>
+  <div class="grp bi"><b>추출 방식</b><span id="g-method"></span></div>
+  <div class="grp bi"><b>그라인더</b><span id="g-grinder"></span></div>
+  <div class="grp bi"><b>원두량</b><span id="g-dose"></span></div>
+</section>
+
+<style>
+.bean{margin-top:22px;background:var(--card);border:1.5px solid var(--line);border-radius:20px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
+.side{background:var(--soft);padding:20px 22px}
+.tag{display:inline-block;background:var(--acc);color:#fff;font-weight:900;font-size:14px;padding:3px 11px;border-radius:8px}
+.bname{font-size:24px;font-weight:900;line-height:1.25;margin-top:10px}
+.bsub{font-size:14px;color:var(--mut)}
+.notes{color:var(--acc);font-weight:700;margin-top:8px}
+.aim{font-size:14px;color:var(--mut);margin-top:6px}
+.nums{padding:18px 20px;display:grid;gap:10px;align-content:center}
+.grinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.gbox{background:var(--bg);border-radius:14px;padding:12px 6px;text-align:center}
+.gbox span{display:block;font-size:13px;color:var(--mut);font-weight:700}
+.gbox strong{display:block;font-size:clamp(30px,6vw,44px);line-height:1.1;font-weight:900;color:var(--acc);white-space:nowrap}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.fact{background:var(--bg);border-radius:12px;padding:9px 12px;font-size:14px;color:var(--mut)}
+.fact strong{display:block;color:var(--ink);font-size:18px;white-space:nowrap}
+.unit{font-size:13px;color:var(--mut)}
+.warn{font-size:13px;background:#fff1c9;color:#6b4e00;border-radius:10px;padding:8px 12px}
+@media(max-width:720px){.bean{grid-template-columns:1fr}}
+</style>
+<section class="bean" id="bean"></section>
+
+<style>
+.brew{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.sched{background:var(--dark);color:#f4ece2;border-radius:20px;padding:20px 22px}
+.sched h2{margin:0;font-size:21px}
+.sched .sub{font-size:14px;color:#c9b8a6;margin-top:2px}
+.row{display:grid;grid-template-columns:58px 52px 92px minmax(0,1fr);align-items:center;gap:8px;padding:10px 8px;border-bottom:1px solid #43342a;border-radius:10px;transition:background .3s}
+.row:last-of-type{border-bottom:none}
+.row.on{background:#4a3527}
+.row.done{opacity:.5}
+.t{font-size:19px;font-weight:900;color:var(--gold);white-space:nowrap}
+.st{font-size:13px;background:#43342a;border-radius:6px;padding:2px 6px;font-weight:700;text-align:center}
+.w{font-size:22px;font-weight:900;text-align:right;white-space:nowrap}
+.d{font-size:13.5px;color:#d8c9b9;line-height:1.4}
+.end{margin-top:12px;background:var(--gold);color:#2a1d14;border-radius:10px;padding:9px 12px;font-weight:900;text-align:center}
+@media(max-width:420px){.row{grid-template-columns:50px 46px 1fr}.d{grid-column:1/-1}}
+</style>
+<section class="brew" id="brew"></section>
+
+<style>
+.timer{margin-top:14px;background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:16px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.clock{font-size:clamp(40px,8vw,56px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums;width:4.2ch}
+.next{flex:1 1 220px;color:var(--mut);font-size:15px}
+.next strong{color:var(--ink);display:block;font-size:18px}
+.tb{min-height:48px;padding:10px 20px;border-radius:12px;border:0;font-weight:900;background:var(--ink);color:var(--bg)}
+.tb.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+</style>
+<section class="timer" aria-label="브루 타이머">
+  <div class="clock" id="clock">0:00</div>
+  <div class="next" id="next"><strong>시작을 누르면 단계를 따라가요</strong>핫 레시피 기준</div>
+  <button class="tb" id="go">시작</button>
+  <button class="tb ghost" id="reset">초기화</button>
+</section>
+
+<style>
+.tips{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.tip{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;font-size:14.5px}
+.tip b{display:block;font-size:16px;margin-bottom:2px}
+.foot{margin-top:14px;font-size:13px;color:var(--mut)}
+</style>
+<style>
+.memo{width:100%;min-height:64px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:10px 12px;resize:vertical}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts .tb{flex:1 1 auto}
+.tb.del{background:#a33b2b;color:#fff}
+dialog{width:min(560px,94vw);max-height:92vh;border:0;border-radius:20px;padding:0;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+#edf{padding:20px;display:grid;gap:12px}
+#edf h2{margin:0;font-size:22px}
+#edf label{display:grid;gap:4px;font-size:14px;color:var(--mut);font-weight:700}
+#edf input,#edf select,#edf textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px;min-height:44px;width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+fieldset{border:1.5px solid var(--line);border-radius:12px;padding:10px;margin:0;display:grid;gap:8px}
+legend{font-size:14px;font-weight:700;color:var(--mut);padding:0 4px}
+.srow{display:grid;grid-template-columns:62px 58px 70px minmax(0,1fr) 40px;gap:6px}
+.srow input{padding:8px!important}
+.x{border:0;background:transparent;font-size:22px;color:var(--mut);min-height:44px}
+@media(max-width:480px){.srow{grid-template-columns:62px 58px minmax(0,1fr) 40px}.srow .sd{grid-column:1/-2}}
+.bk{margin-top:14px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 16px}
+.bk summary{font-weight:700;cursor:pointer;min-height:32px}
+.bk textarea{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:8px;margin:8px 0}
+.msg{font-size:14px;color:var(--acc);font-weight:700;min-height:20px}
+</style>
+<dialog id="ed"><form id="edf" method="dialog">
+  <h2 id="edt">내 레시피 추가</h2>
+  <label>원두 이름 *<input name="name" required maxlength="60" placeholder="예: 케냐 AA 워시드"></label>
+  <label>향미 노트<input name="notes" maxlength="80" placeholder="자몽 · 블랙커런트"></label>
+  <div class="two"><label>원두량 (g)<input name="dose" inputmode="decimal"></label><label>총 물 (g)<input name="water" maxlength="30"></label></div>
+  <div class="two"><label>물 온도<input name="temp" maxlength="20" placeholder="92℃"></label><label>그라인더<select name="grinder"><option>K-Ultra</option><option>Nano 3</option><option>E80</option><option>기타</option></select></label></div>
+  <div class="three"><label>V60<input name="g1" maxlength="10"></label><label>V60 NEO<input name="g2" maxlength="10"></label><label>웨이브<input name="g3" maxlength="10"></label></div>
+  <fieldset><legend>붓기 단계 (시간 · 단계 · 누적 무게 · 설명)</legend><div id="steps" style="display:grid;gap:6px"></div><button type="button" class="tb ghost" id="addstep">+ 단계 추가</button></fieldset>
+  <label>완료 시간<input name="end" maxlength="40" placeholder="완료 2:40 – 3:00"></label>
+  <label>메모<textarea name="memo" rows="3" maxlength="500" placeholder="맛, 다음에 바꿀 점 등"></textarea></label>
+  <div class="acts"><button type="button" class="tb ghost" id="edcancel">취소</button><button type="submit" class="tb">저장</button></div>
+</form></dialog>
+<section class="tips" id="tips"></section>
+<details class="bk"><summary>백업 · 불러오기</summary>
+  <p class="foot" style="margin:6px 0 0">내 레시피와 메모는 이 폰에만 저장돼요. 앱을 지우기 전이나 폰을 바꿀 때 백업해 두세요.</p>
+  <div class="acts" style="margin-top:8px"><button type="button" class="tb" id="exp">백업 만들기</button><button type="button" class="tb ghost" id="copy">복사</button><button type="button" class="tb ghost" id="dl">파일로 저장</button></div>
+  <textarea id="bkt" placeholder="백업 내용이 여기에 나와요. 불러올 때는 여기에 붙여넣고 '불러오기'를 누르세요."></textarea>
+  <div class="acts"><button type="button" class="tb ghost" id="imp">불러오기</button></div>
+  <div class="msg" id="bkmsg"></div>
+</details>
+<p class="foot">"+ 추가"를 누르면 지금 보고 있는 레시피를 바탕으로 내 레시피를 만들 수 있어요. 타이머가 도는 동안 화면이 꺼지지 않고, 단계가 바뀔 때 진동해요(안드로이드). 시작점 레시피예요. 원두 숙성도(로스팅 후 7–14일 권장)와 물에 따라 조정하세요. 커넥츠 방식은 커넥츠커피 V60 영상 레시피(18g·1:12·가수)를, 호프만(15g 기준)과 4:6(20g 기준)은 원래 레시피를 원두량에 맞춰 환산했어요. 호프만은 중간-가는 분쇄라 기본값과 같게, 4:6은 굵은 분쇄라 더 굵게 잡은 추정치예요. 영점: 원두 없이 핸들을 돌리며 곱게 조이다가 쇠 갈리는 소리가 처음 나는 지점.</p>
+
+</div>
+<script>
+{
+const BEANS={
+ buku:{tag:'산미',c:'#2f7d5b',soft:'light-dark(#eef7f1,#16281f)',name:'구지 부쿠 아벨 워시드',sub:'커넥츠커피 · 에티오피아 · 워시드 · Light',notes:'자스민 · 백도 · 청포도 · 티',aim:'화사한 산미와 꽃향을 깨끗하게. 조금 곱게, 높은 온도.',t:{base:'93–94℃',cn:'93℃'}},
+ siko:{tag:'단맛',c:'#b26a12',soft:'light-dark(#fdf4e7,#2b1f10)',name:'구지 시코 데가 쿠루메 내추럴',sub:'커넥츠커피 · 에티오피아 · 내추럴 · Light',notes:'살구 · 라즈베리 · 포도 · 캐러멜',aim:'단맛과 바디를 살리고 발효취는 억제. 살짝 굵게, 낮은 온도.',t:{base:'90–91℃',cn:'90–91℃'}},
+ geisha:{tag:'특별',c:'#8a3a6b',soft:'light-dark(#f8eef4,#2a1823)',name:'코스타리카 엘 하르딘 게이샤 내추럴',sub:'커넥츠커피 · 코스타리카 · 게이샤 · 내추럴',notes:'라즈베리 · 람부탄 · 무화과 · 초콜릿',aim:'화려한 과일향과 초콜릿 단맛의 균형. 중간 분쇄.',t:{base:'92℃',cn:'93℃'}}};
+const GR={
+ kultra:{name:'K-Ultra',full:'1Zpresso K-Ultra',unit:'다이얼 숫자 · 0점 기준 · 7.0 = 70클릭(1클릭 20µm)',adj:'±0.2(2클릭)',ice:'−0.3',
+  base:{15:{buku:['7.0','7.0','7.6'],siko:['7.4','7.4','8.0'],geisha:['7.2','7.2','7.8']},20:{buku:['7.3','7.3','7.9'],siko:['7.7','7.7','8.3'],geisha:['7.5','7.5','8.1']}},
+  cn:{15:{buku:['7.3','7.3','7.9'],siko:['7.7','7.7','8.3'],geisha:['7.5','7.5','8.1']},20:{buku:['7.6','7.6','8.2'],siko:['8.0','8.0','8.6'],geisha:['7.8','7.8','8.4']}}},
+ nano3:{name:'Nano 3',full:'Timemore Chestnut Nano 3',unit:'클릭 수 · 날이 닿는 0점부터',adj:'±1클릭',ice:'−2클릭',warn:'호퍼 15–18g · 20g은 두 번 나눠 갈기',
+  base:{15:{buku:['16','16','19'],siko:['18','18','21'],geisha:['17','17','20']},20:{buku:['17','17','20'],siko:['19','19','22'],geisha:['18','18','21']}},
+  cn:{15:{buku:['18','18','21'],siko:['20','20','23'],geisha:['19','19','22']},20:{buku:['19','19','22'],siko:['21','21','24'],geisha:['20','20','23']}}},
+ e80:{name:'E80',full:'홀츠클로츠 E80',unit:'분쇄 단계 · 80단계 다이얼',adj:'±2단계',ice:'−3단계',warn:'공식 드립 구간표가 없어 추정치 · 첫 추출로 기준 잡기',
+  base:{15:{buku:['44','44','50'],siko:['48','48','54'],geisha:['46','46','52']},20:{buku:['46','46','52'],siko:['50','50','56'],geisha:['48','48','54']}},
+  cn:{15:{buku:['47','47','53'],siko:['51','51','57'],geisha:['49','49','55']},20:{buku:['49','49','55'],siko:['53','53','59'],geisha:['51','51','57']}}}};
+// [sec, stage, weight, desc]
+const P={
+ base:{15:{hot:{t:'V60 · V60 NEO',s:'3회 분할 · 물줄기 3–4mm · 누적 무게',rows:[[0,'뜸','45g','중앙→바깥 원형, 가볍게 스월 · 0:45까지 대기'],[45,'2차','150g','작은 원, 굵기 일정하게 · 70–80% 빠지면 다음'],[90,'3차','240g','마지막에 가볍게 스월']],end:'완료 2:40 – 3:00'},
+   alt:{t:'칼리타 웨이브',s:'3회 분할 · 평평한 베드 유지 · 누적 무게',rows:[[0,'뜸','40g','바닥 전체 적시기 · 0:40까지 대기'],[40,'2차','140g','중앙 위주 작은 원, 벽 피하기'],[85,'3차','240g','수위 일정하게 유지']],end:'완료 2:50 – 3:15'},water:'240g (1:16)'},
+  20:{hot:{t:'V60 · V60 NEO',s:'3회 분할 · 물줄기 3–4mm · 누적 무게',rows:[[0,'뜸','60g','중앙→바깥 원형, 가볍게 스월 · 0:45까지 대기'],[45,'2차','200g','작은 원, 굵기 일정하게 · 70–80% 빠지면 다음'],[95,'3차','320g','마지막에 가볍게 스월']],end:'완료 3:00 – 3:20'},
+   alt:{t:'칼리타 웨이브',s:'3회 분할 · 평평한 베드 유지 · 누적 무게',rows:[[0,'뜸','50g','바닥 전체 적시기 · 0:40까지 대기'],[40,'2차','190g','중앙 위주 작은 원, 벽 피하기'],[95,'3차','320g','수위 일정하게 유지']],end:'완료 3:10 – 3:40'},water:'320g (1:16)'}},
+ cn:{15:{hot:{t:'핫 · V60 / NEO / 웨이브',s:'누적 무게 · 웨이브는 벽 피해 중앙 위주',rows:[[0,'뜸','25g','골고루 적시기 · 0:30까지 대기'],[30,'1차','75g','가는 물줄기, 중심→나선형'],[60,'2차','133g','70–80% 빠지면 · 중간 물줄기'],[85,'3차','183g','굵은 물줄기'],[125,'가수','+50g','추출 끝난 뒤 물 추가 · 취향껏 가감']],end:'추출 완료 2:00 – 2:10 → 총 233g',fin:125},
+   alt:{t:'아이스 (1:10.5)',s:'분쇄도 {ice} 곱게 · 온도는 핫과 동일',rows:[[0,'뜸','25g','0:30까지 대기'],[30,'1차','75g','가는 물줄기'],[60,'2차','125g','중간 물줄기'],[85,'3차','158g',''],[115,'칠링','얼음 130g','서버에 넣고 저어 식힌 뒤 얼음잔에']],end:'추출 완료 1:50 – 2:00'},water:'183g + 가수 50g'},
+  20:{hot:{t:'핫 · V60 / NEO / 웨이브',s:'누적 무게 · 웨이브는 벽 피해 중앙 위주',rows:[[0,'뜸','33g','골고루 적시기 · 0:30까지 대기'],[30,'1차','100g','가는 물줄기, 중심→나선형'],[65,'2차','178g','70–80% 빠지면 · 중간 물줄기'],[95,'3차','244g','굵은 물줄기'],[140,'가수','+67g','추출 끝난 뒤 물 추가 · 취향껏 가감']],end:'추출 완료 2:15 – 2:30 → 총 311g',fin:140},
+   alt:{t:'아이스 (1:10.5)',s:'분쇄도 {ice} 곱게 · 온도는 핫과 동일',rows:[[0,'뜸','33g','0:30까지 대기'],[30,'1차','100g','가는 물줄기'],[65,'2차','167g','중간 물줄기'],[90,'3차','211g',''],[125,'칠링','얼음 170g','서버에 넣고 저어 식힌 뒤 얼음잔에']],end:'추출 완료 2:00 – 2:15'},water:'244g + 가수 67g'}}};
+const HOFFN='15g:250g(1:16.7)에서 50g씩 5번. 붓는 시간 10초, 쉬는 시간 10초를 번갈아 해요. 0:10쯤 한 번, 마지막 붓기 뒤 한 번 가볍게 스월. 1컵용 V60(01) 기준으로 만든 레시피예요. 웨이브에서도 같은 붓기로 쓸 수 있어요.';
+const KASN='물을 40%와 60%로 나눠요. 앞의 두 번(40%)이 산미·단맛 균형을, 뒤의 세 번(60%)이 진하기를 정해요. 1차를 줄이고 2차를 늘리면 단맛↑, 반대면 산미↑. 진하게 원하면 뒤 60%를 2번에, 연하게는 4번에 나눠요. 매번 물이 다 빠진 뒤 45초 간격으로 부어요.';
+P.hoff={15:{hot:{t:'호프만 1컵 V60',s:'끓인 직후 물 · 누적 무게',rows:[[0,'뜸','50g','0:10–0:15에 가볍게 스월 · 0:45까지 대기'],[45,'2차','100g','0:45–1:00 붓고 1:10까지 쉬기'],[70,'3차','150g','1:10–1:20 붓기'],[90,'4차','200g','1:30–1:40 붓기'],[110,'5차','250g','1:50–2:00 붓고 가볍게 스월']],end:'완료 3:00 전후'},alt:{t:'이 레시피의 포인트',s:'James Hoffmann · Better 1 Cup V60 (2022)',note:HOFFN},water:'250g (1:16.7)'},
+ 20:{hot:{t:'호프만 1컵 V60 (20g 환산)',s:'끓인 직후 물 · 누적 무게',rows:[[0,'뜸','67g','0:10–0:15에 가볍게 스월 · 0:45까지 대기'],[45,'2차','133g','0:45–1:00 붓고 1:10까지 쉬기'],[70,'3차','200g','1:10–1:20 붓기'],[90,'4차','267g','1:30–1:40 붓기'],[110,'5차','333g','1:50–2:00 붓고 가볍게 스월']],end:'완료 3:15 전후'},alt:{t:'이 레시피의 포인트',s:'원래 15g용 · 20g은 같은 비율로 환산',note:HOFFN},water:'333g (1:16.7)'}};
+P.k46={15:{hot:{t:'4:6 메소드 (15g 환산)',s:'92℃ · 매번 다 빠진 뒤 다음 · 누적 무게',rows:[[0,'1차','45g','산미·단맛 조절 (40%)'],[45,'2차','90g',''],[90,'3차','135g','진하기 조절 (60%)'],[135,'4차','180g',''],[180,'5차','225g','3:30쯤 드리퍼 분리']],end:'완료 3:30'},alt:{t:'이 레시피의 포인트',s:'Tetsu Kasuya · 2016 월드 브루어스컵 우승',note:KASN},water:'225g (1:15)'},
+ 20:{hot:{t:'4:6 메소드',s:'92℃ · 매번 다 빠진 뒤 다음 · 누적 무게',rows:[[0,'1차','60g','산미·단맛 조절 (40%)'],[45,'2차','120g',''],[90,'3차','180g','진하기 조절 (60%)'],[135,'4차','240g',''],[180,'5차','300g','3:30쯤 드리퍼 분리']],end:'완료 3:30'},alt:{t:'이 레시피의 포인트',s:'Tetsu Kasuya · 2016 월드 브루어스컵 우승',note:KASN},water:'300g (1:15)'}};
+const TEMP={hoff:'끓인 직후',k46:'92℃'};
+const OFF={kultra:1.0,nano3:4,e80:6};
+function grind(g,m,d,b){if(m==='cn'||m==='base')return GR[g][m][d][b];const v=GR[g].base[d][b];if(m==='hoff')return v;return v.map(x=>g==='kultra'?(+x+OFF[g]).toFixed(1):String(+x+OFF[g]))}
+const OPT={bean:[['buku','부쿠 아벨 · 산미'],['siko','시코 데가 · 단맛'],['geisha','게이샤 · 특별']],method:[['base','기본 1:16'],['cn','커넥츠 1:12 + 가수'],['hoff','호프만 1컵 V60'],['k46','카스야 4:6']],grinder:[['kultra','K-Ultra'],['nano3','Nano 3'],['e80','E80']],dose:[['15','15g'],['20','20g']]};
+let S={bean:'buku',method:'base',grinder:'kultra',dose:'15',mine:null};
+try{Object.assign(S,JSON.parse(localStorage.getItem('brewcard')||'{}'))}catch(e){}
+for(const k in OPT)if(!OPT[k].some(o=>o[0]===S[k]))S[k]=OPT[k][0][0];
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toSec=t=>{const m=String(t).trim().match(/^(\d+):(\d{1,2})$/);return m?(+m[1]*60+ +m[2]):(parseInt(t)||0)};
+let MINE=[],MEMO={};
+try{MINE=JSON.parse(localStorage.getItem('brewcard-mine')||'[]');if(!Array.isArray(MINE))MINE=[]}catch(e){MINE=[]}
+try{MEMO=JSON.parse(localStorage.getItem('brewcard-memo')||'{}')||{}}catch(e){MEMO={}}
+const saveMine=()=>{try{localStorage.setItem('brewcard-mine',JSON.stringify(MINE))}catch(e){}};
+const saveMemo=()=>{try{localStorage.setItem('brewcard-memo',JSON.stringify(MEMO))}catch(e){}};
+if(S.mine&&!MINE.some(r=>r.id===S.mine))S.mine=null;
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function chips(){for(const k in OPT)$('g-'+k).innerHTML=OPT[k].map(([v,l])=>`<button class="chip" data-k="${k}" data-v="${v}" aria-pressed="${!S.mine&&S[k]===v}">${l}</button>`).join(' ');
+ $('g-mine').innerHTML=MINE.map(r=>`<button class="chip" data-k="mine" data-v="${esc(r.id)}" aria-pressed="${S.mine===r.id}">${esc(r.name)}</button>`).join(' ')+` <button class="chip add" data-k="mine" data-v="__new">+ 추가</button>`;
+ $('pick').classList.toggle('mine',!!S.mine)}
+function sched(x,g){return `<div class="sched"><h2>${x.t}</h2><div class="sub">${x.s.replace('{ice}',g.ice)}</div>${x.note?`<p class="d" style="font-size:15px;margin:12px 0 0">${x.note}</p>`:''}${x.rows?x.rows.map(([s,st,w,d],i)=>`<div class="row" data-s="${s}"><span class="t">${st==='가수'||st==='칠링'?'완료':fmt(s)}</span><span class="st">${st}</span><span class="w">${w}</span><span class="d">${d}</span></div>`).join(''):''}${x.end?`<div class="end">${x.end}</div>`:''}</div>`}
+function render(){
+ chips();
+ if(S.mine){renderMine();return}
+ const b=BEANS[S.bean],g=GR[S.grinder],p=P[S.method][S.dose],gr=grind(S.grinder,S.method,S.dose,S.bean);
+ const root=document.documentElement.style;root.setProperty('--acc',b.c);root.setProperty('--soft',b.soft);
+ $('bean').innerHTML=`<div class="side"><span class="tag">${b.tag}</span><div class="bname">${b.name}</div><div class="bsub">${b.sub}</div><div class="notes">${b.notes}</div><div class="aim">${b.aim}</div></div>
+ <div class="nums"><div class="grinds">${['V60','V60 NEO','칼리타 웨이브'].map((n,i)=>`<div class="gbox"><span>${n}</span><strong>${gr[i]}</strong><span>${g.name}</span></div>`).join('')}</div>
+ <div class="facts"><div class="fact">원두<strong>${S.dose}g</strong></div><div class="fact">물 온도<strong>${TEMP[S.method]||b.t[S.method]}</strong></div><div class="fact">물<strong>${p.water}</strong></div></div>
+ <div class="unit">${g.full} · ${g.unit}</div>${g.warn?`<div class="warn">⚠ ${g.warn}</div>`:''}
+ <textarea class="memo" id="memo" placeholder="내 메모 (이 원두·방식·그라인더·원두량 조합에 저장)">${esc(MEMO[key()]||'')}</textarea>
+ <div class="acts"><button type="button" class="tb ghost" id="dup">이 레시피로 내 레시피 만들기</button></div></div>`;
+ $('memo').addEventListener('input',e=>{MEMO[key()]=e.target.value;if(!e.target.value)delete MEMO[key()];saveMemo()});
+ $('dup').addEventListener('click',()=>openEd(null,true));
+ $('brew').innerHTML=sched(p.hot,g)+sched(p.alt,g);
+ $('tips').innerHTML=`<div class="tip"><b>시고 밍밍 / 빨리 끝남</b>더 곱게 ${g.adj} → 그래도면 온도 +1℃</div><div class="tip"><b>쓰고 떫음 / 늦게 끝남</b>더 굵게 ${g.adj} → 그래도면 온도 −1℃</div><div class="tip"><b>${S.method==='cn'?'가수량은 마셔보고':'한 번에 하나만'}</b>${S.method==='cn'?'진하면 물 더, 연하면 덜. 가수 전 원액도 한 모금.':'분쇄도 먼저, 온도는 그다음. 맞는 값은 봉투에 메모.'}</div>`;
+ try{localStorage.setItem('brewcard',JSON.stringify(S))}catch(e){}
+ stop();
+}
+function key(){return [S.bean,S.method,S.grinder,S.dose].join('|')}
+function fromCurrent(){
+ const b=BEANS[S.bean],g=GR[S.grinder],p=P[S.method][S.dose],gr=grind(S.grinder,S.method,S.dose,S.bean);
+ const methodName=OPT.method.find(o=>o[0]===S.method)[1];
+ return {name:b.name+' · '+methodName,notes:b.notes,dose:S.dose,water:p.water,temp:TEMP[S.method]||b.t[S.method],grinder:g.name,g1:gr[0],g2:gr[1],g3:gr[2],
+  steps:p.hot.rows.map(([s,st,w,d])=>({time:fmt(s),stage:st,weight:w,desc:d})),end:p.hot.end,memo:MEMO[key()]||''};
+}
+function renderMine(){
+ const r=MINE.find(x=>x.id===S.mine);if(!r){S.mine=null;render();return}
+ const root=document.documentElement.style;root.setProperty('--acc','#3b5f8f');root.setProperty('--soft','light-dark(#ecf1f8,#18202c)');
+ $('bean').innerHTML=`<div class="side"><span class="tag">내 레시피</span><div class="bname">${esc(r.name)}</div><div class="bsub">${esc(r.grinder)}${r.dose?' · 원두 '+esc(r.dose)+'g':''}</div>${r.notes?`<div class="notes">${esc(r.notes)}</div>`:''}${r.updated?`<div class="aim">수정: ${esc(r.updated)}</div>`:''}</div>
+ <div class="nums"><div class="grinds">${['V60','V60 NEO','칼리타 웨이브'].map((n,i)=>`<div class="gbox"><span>${n}</span><strong>${esc(r['g'+(i+1)]||'–')}</strong><span>${esc(r.grinder)}</span></div>`).join('')}</div>
+ <div class="facts"><div class="fact">원두<strong>${esc(r.dose||'–')}${r.dose?'g':''}</strong></div><div class="fact">물 온도<strong>${esc(r.temp||'–')}</strong></div><div class="fact">물<strong>${esc(r.water||'–')}</strong></div></div>
+ <div class="acts"><button type="button" class="tb ghost" id="edit">수정</button><button type="button" class="tb ghost" id="del">삭제</button></div></div>`;
+ const rows=(r.steps||[]).filter(x=>x.time||x.weight).map(x=>[toSec(x.time),esc(x.stage||''),esc(x.weight||''),esc(x.desc||'')]);
+ $('brew').innerHTML=sched({t:'붓기 시간표',s:'누적 무게 기준',rows,end:esc(r.end||'')},{ice:''})+sched({t:'메모',s:'수정에서 바꿀 수 있어요',note:r.memo?esc(r.memo).replace(/\n/g,'<br>'):'아직 메모가 없어요. 맛, 시간, 다음에 바꿀 점을 적어두세요.'},{ice:''});
+ $('tips').innerHTML='';
+ $('edit').addEventListener('click',()=>openEd(r));
+ $('del').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.sure){MINE=MINE.filter(x=>x.id!==r.id);saveMine();S.mine=null;render()}else{b.dataset.sure=1;b.textContent='한 번 더 누르면 삭제';b.classList.add('del');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='삭제';b.classList.remove('del')}},4000)}});
+ try{localStorage.setItem('brewcard',JSON.stringify(S))}catch(e){}
+ stop();
+}
+let editing=null;
+function stepRow(x={}){const d=document.createElement('div');d.className='srow';d.innerHTML=`<input placeholder="0:45" aria-label="시간" value="${esc(x.time||'')}"><input placeholder="2차" aria-label="단계" value="${esc(x.stage||'')}"><input placeholder="150g" aria-label="누적 무게" value="${esc(x.weight||'')}"><input class="sd" placeholder="설명" aria-label="설명" value="${esc(x.desc||'')}"><button type="button" class="x" aria-label="단계 삭제">×</button>`;d.querySelector('.x').addEventListener('click',()=>d.remove());return d}
+function openEd(r,copy){
+ editing=r?r.id:null;const f=$('edf');const src=r||(copy||!r?fromCurrent():{});
+ const base=r?r:(copy?src:{...src,name:''});
+ $('edt').textContent=r?'내 레시피 수정':'내 레시피 추가';
+ for(const n of ['name','notes','dose','water','temp','g1','g2','g3','end','memo'])f.elements[n].value=base[n]??'';
+ f.elements.grinder.value=['K-Ultra','Nano 3','E80'].includes(base.grinder)?base.grinder:(base.grinder?'기타':'K-Ultra');
+ const st=$('steps');st.innerHTML='';(base.steps&&base.steps.length?base.steps:[{},{},{}]).forEach(x=>st.appendChild(stepRow(x)));
+ try{$('ed').showModal()}catch(e){$('ed').setAttribute('open','')}
+}
+$('addstep').addEventListener('click',()=>$('steps').appendChild(stepRow()));
+$('edcancel').addEventListener('click',()=>$('ed').close());
+$('edf').addEventListener('submit',e=>{e.preventDefault();const f=e.target;
+ const rec={id:editing||('r'+Date.now().toString(36)),name:f.elements.name.value.trim()||'이름 없는 레시피'};
+ for(const n of ['notes','dose','water','temp','grinder','g1','g2','g3','end','memo'])rec[n]=f.elements[n].value.trim();
+ rec.steps=[...$('steps').children].map(d=>{const i=d.querySelectorAll('input');return{time:i[0].value.trim(),stage:i[1].value.trim(),weight:i[2].value.trim(),desc:i[3].value.trim()}}).filter(x=>x.time||x.stage||x.weight||x.desc);
+ rec.updated=new Date().toLocaleString('ko-KR');
+ const ix=MINE.findIndex(x=>x.id===rec.id);if(ix>=0)MINE[ix]=rec;else MINE.push(rec);
+ saveMine();S.mine=rec.id;$('ed').close();render();window.scrollTo({top:0,behavior:'smooth'});
+});
+const bkmsg=t=>{$('bkmsg').textContent=t};
+$('exp').addEventListener('click',()=>{$('bkt').value=JSON.stringify({app:'brewcard',v:1,mine:MINE,memo:MEMO});bkmsg('백업 내용을 만들었어요. 복사하거나 파일로 저장하세요.')});
+$('copy').addEventListener('click',async()=>{if(!$('bkt').value)$('exp').click();try{await navigator.clipboard.writeText($('bkt').value);bkmsg('복사했어요. 카톡 나에게 보내기 등에 붙여넣어 두세요.')}catch(e){$('bkt').select();bkmsg('자동 복사가 안 돼서 내용을 선택해 뒀어요. 길게 눌러 복사하세요.')}});
+$('dl').addEventListener('click',()=>{if(!$('bkt').value)$('exp').click();try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('bkt').value],{type:'application/json'}));a.download='brewcard-backup.json';document.body.appendChild(a);a.click();a.remove();bkmsg('파일로 저장했어요.')}catch(e){bkmsg('파일 저장이 안 돼요. 복사를 이용하세요.')}});
+$('imp').addEventListener('click',()=>{try{const d=JSON.parse($('bkt').value);if(!d||!Array.isArray(d.mine))throw 0;let n=0;
+ d.mine.forEach(r=>{if(!r||typeof r.name!=='string')return;r.id=String(r.id||('r'+Date.now().toString(36)+n));const ix=MINE.findIndex(x=>x.id===r.id);if(ix>=0)MINE[ix]=r;else MINE.push(r);n++});
+ if(d.memo&&typeof d.memo==='object')Object.assign(MEMO,d.memo);saveMine();saveMemo();render();bkmsg(`레시피 ${n}개를 불러왔어요.`)}catch(e){bkmsg('불러오지 못했어요. 백업 내용을 그대로 붙여넣었는지 확인해 주세요.')}});
+let t0=0,el=0,iv=null,lastCur=-1,wl=null;
+async function wake(on){try{if(on&&'wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if(!on&&wl){await wl.release();wl=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&iv)wake(true)});
+function tick(){
+ const s=Math.floor((el+(iv?Date.now()-t0:0))/1000);$('clock').textContent=fmt(s);
+ const rows=[...document.querySelectorAll('#brew .sched:first-child .row')];
+ let cur=-1;rows.forEach((r,i)=>{if(+r.dataset.s<=s)cur=i});
+ if(iv&&cur!==lastCur){if(lastCur>=0)try{navigator.vibrate&&navigator.vibrate([200,80,200])}catch(e){}lastCur=cur}
+ rows.forEach((r,i)=>{r.classList.toggle('on',i===cur&&(iv||el));r.classList.toggle('done',i<cur)});
+ const nx=rows[cur+1];
+ $('next').innerHTML=nx?`<strong>다음: ${nx.children[1].textContent} ${nx.children[2].textContent}</strong>${fmt(+nx.dataset.s-s)} 후`:`<strong>${rows[cur]?rows[cur].children[3].textContent||'마무리':''}</strong>물이 다 빠질 때까지 기다리기`;
+}
+function stop(){if(iv)clearInterval(iv);iv=null;el=0;lastCur=-1;wake(false);$('go').textContent='시작';$('clock').textContent='0:00';$('next').innerHTML='<strong>시작을 누르면 단계를 따라가요</strong>왼쪽(핫) 시간표 기준';document.querySelectorAll('.row').forEach(r=>r.classList.remove('on','done'))}
+$('go').addEventListener('click',()=>{if(iv){el+=Date.now()-t0;clearInterval(iv);iv=null;wake(false);$('go').textContent='계속'}else{t0=Date.now();wake(true);iv=setInterval(tick,250);$('go').textContent='일시정지';tick()}});
+$('reset').addEventListener('click',stop);
+$('pick').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;if(c.dataset.k==='mine'){if(c.dataset.v==='__new'){openEd(null);return}S.mine=c.dataset.v}else{S[c.dataset.k]=c.dataset.v;S.mine=null}render()});
+render();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
